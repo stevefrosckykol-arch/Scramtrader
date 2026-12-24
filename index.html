@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScramTrader - Deriv Bots</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f172a;color:white;margin:0;padding:20px}
+h1{color:#22c55e;text-align:center}
+.card{background:#1e293b;padding:20px;border-radius:15px;max-width:500px;margin:20px auto}
+button{background:#22c55e;color:white;border:0;padding:14px;width:100%;border-radius:10px;font-size:16px;margin-top:10px}
+button.stop{background:#ef4444}
+select,input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:0;box-sizing:border-box}
+.warning{color:#facc15;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<h1>ScramTrader</h1>
+<p style="text-align:center">Over/Under, Matches/Differs & Rise/Fall</p>
+<div class="card">
+<button onclick="loginDeriv()">Login with Deriv</button>
+<p id="status">Balance: <b>Not logged in</b></p>
+<label>Market</label>
+<select id="market">
+<option value="1HZ10V">Volatility 10 (1s)</option>
+<option value="1HZ75V">Volatility 75 (1s)</option>
+<option value="1HZ100V">Volatility 100 (1s)</option>
+</select>
+<label>Bot Type</label>
+<select id="bot" onchange="changeBot()">
+<option value="over">Over / Under</option>
+<option value="match">Matches / Differs</option>
+<option value="rise">Rise / Fall</option>
+</select>
+<div id="predictionBox">
+<label>Prediction Digit (0-9)</label>
+<input id="prediction" type="number" value="2" min="0" max="9">
+</div>
+<label>Stake ($)</label>
+<input id="stake" type="number" value="0.35" step="0.01">
+<label>Take Profit ($)</label>
+<input id="tp" type="number" value="3">
+<label>Stop Loss ($)</label>
+<input id="sl" type="number" value="10">
+<button onclick="alert('Login kwanza, halafu tuta-connect bot')">START BOT</button>
+<button class="stop" onclick="alert('Bot stopped')">STOP BOT</button>
+</div>
+<p class="warning">Risk Warning: Trading is risky. You can lose all your money. No bot wins 100%. Trade on demo first.</p>
+<script>
+function changeBot(){
+document.getElementById('predictionBox').style.display=document.getElementById('bot').value=='rise'?'none':'block';
+}
+async function loginDeriv(){
+const verifier=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+localStorage.setItem('code_verifier',verifier);
+const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+const challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const params=new URLSearchParams({
+response_type:'code',
+client_id:'35jUml1QTRgrFTcFi3uP2',
+redirect_uri:'https://stevefrosckykol-arch.github.io/Scramtrader/',
+scope:'trade',
+code_challenge:challenge,
+code_challenge_method:'S256',
+state:Math.random().toString(36).slice(2)
+});
+window.location.href='https://auth.deriv.com/oauth2/auth?'+params.toString();
+}
+const p=new URLSearchParams(window.location.search);
+if(p.get('code'))alert('Deriv imekubali! Umerudi ScramTrader.');
+if(p.get('error'))alert('Error: '+p.get('error')+' '+(p.get('error_description')||''));
+</script>
+</body>
+</html>
