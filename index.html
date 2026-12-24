@@ -12,63 +12,115 @@ button{background:#22c55e;color:white;border:0;padding:14px;width:100%;border-ra
 button.stop{background:#ef4444}
 select,input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:0;box-sizing:border-box}
 .warning{color:#facc15;font-size:13px;text-align:center}
+#log{background:#020617;padding:10px;border-radius:8px;font-size:13px;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
 <body>
 <h1>ScramTrader</h1>
 <p style="text-align:center">Over/Under, Matches/Differs & Rise/Fall</p>
+
 <div class="card">
 <button onclick="loginDeriv()">Login with Deriv</button>
-<p id="status">Balance: <b>Not logged in</b></p>
+<p>Account: <b id="account">Not logged in</b></p>
+<p>Balance: <b id="status">-</b></p>
+
 <label>Market</label>
 <select id="market">
 <option value="1HZ10V">Volatility 10 (1s)</option>
 <option value="1HZ75V">Volatility 75 (1s)</option>
 <option value="1HZ100V">Volatility 100 (1s)</option>
 </select>
+
 <label>Bot Type</label>
 <select id="bot" onchange="changeBot()">
 <option value="over">Over / Under</option>
 <option value="match">Matches / Differs</option>
 <option value="rise">Rise / Fall</option>
 </select>
+
 <div id="predictionBox">
 <label>Prediction Digit (0-9)</label>
 <input id="prediction" type="number" value="2" min="0" max="9">
 </div>
+
 <label>Stake ($)</label>
 <input id="stake" type="number" value="0.35" step="0.01">
 <label>Take Profit ($)</label>
 <input id="tp" type="number" value="3">
 <label>Stop Loss ($)</label>
 <input id="sl" type="number" value="10">
-<button onclick="alert('Login kwanza, halafu tuta-connect bot')">START BOT</button>
+
+<button onclick="alert('Balance ikionekana kwanza, halafu tuna-connect bot')">START BOT</button>
 <button class="stop" onclick="alert('Bot stopped')">STOP BOT</button>
+<p id="log">Ready</p>
 </div>
+
 <p class="warning">Risk Warning: Trading is risky. You can lose all your money. No bot wins 100%. Trade on demo first.</p>
+
 <script>
+const CLIENT_ID='35jUml1QTRgrFTcFi3uP2';
+const REDIRECT='https://stevefrosckykol-arch.github.io/Scramtrader/';
+let accessToken=sessionStorage.getItem('access_token')||'';
+
+function logMsg(m){document.getElementById('log').innerText=m;}
 function changeBot(){
-document.getElementById('predictionBox').style.display=document.getElementById('bot').value=='rise'?'none':'block';
+document.getElementById('predictionBox').style.display=
+document.getElementById('bot').value=='rise'?'none':'block';
 }
+
 async function loginDeriv(){
-const verifier=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
-localStorage.setItem('code_verifier',verifier);
+const verifier=[...crypto.getRandomValues(new Uint8Array(32))]
+.map(b=>b.toString(16).padStart(2,'0')).join('');
+sessionStorage.setItem('code_verifier',verifier);
 const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
-const challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const challenge=btoa(String.fromCharCode(...new Uint8Array(hash)))
+.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const params=new URLSearchParams({
-response_type:'code',
-client_id:'35jUml1QTRgrFTcFi3uP2',
-redirect_uri:'https://stevefrosckykol-arch.github.io/Scramtrader/',
-scope:'trade',
-code_challenge:challenge,
-code_challenge_method:'S256',
+response_type:'code',client_id:CLIENT_ID,redirect_uri:REDIRECT,
+scope:'trade',code_challenge:challenge,code_challenge_method:'S256',
 state:Math.random().toString(36).slice(2)
 });
 window.location.href='https://auth.deriv.com/oauth2/auth?'+params.toString();
 }
+
+async function getAccounts(){
+logMsg('Natafuta account yako...');
+const r=await fetch('https://api.derivws.com/trading/v1/options/accounts',{
+headers:{'Authorization':'Bearer '+accessToken}
+});
+const data=await r.json();
+if(!r.ok){logMsg('Accounts error: '+JSON.stringify(data));return;}
+const list=data.data||data.accounts||data;
+const acc=Array.isArray(list)?(list.find(a=>a.is_demo||a.account_type=='demo'||String(a.account_id||a.id||'').startsWith('VR'))||list[0]):list;
+if(!acc){logMsg('Hakuna account: '+JSON.stringify(data));return;}
+document.getElementById('account').innerText=(acc.account_id||acc.id||acc.loginid||'Account')+' '+(acc.is_demo?'DEMO':'');
+document.getElementById('status').innerText=(acc.balance??'-')+' '+(acc.currency||'USD');
+sessionStorage.setItem('account_id',acc.account_id||acc.id||acc.loginid||'');
+logMsg('Imeconnect! Balance imeonekana.');
+}
+
+async function handleCode(code){
+logMsg('Deriv imekubali, nachukua token...');
+const r=await fetch('https://auth.deriv.com/oauth2/token',{
+method:'POST',
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:new URLSearchParams({
+grant_type:'authorization_code',client_id:CLIENT_ID,code:code,
+redirect_uri:REDIRECT,code_verifier:sessionStorage.getItem('code_verifier')||''
+})
+});
+const data=await r.json();
+if(!r.ok||!data.access_token){logMsg('Token error: '+JSON.stringify(data));return;}
+accessToken=data.access_token;
+sessionStorage.setItem('access_token',accessToken);
+history.replaceState({},'',REDIRECT);
+getAccounts();
+}
+
 const p=new URLSearchParams(window.location.search);
-if(p.get('code'))alert('Deriv imekubali! Umerudi ScramTrader.');
-if(p.get('error'))alert('Error: '+p.get('error')+' '+(p.get('error_description')||''));
+if(p.get('code'))handleCode(p.get('code'));
+else if(p.get('error'))logMsg('Error: '+p.get('error')+' '+(p.get('error_description')||''));
+else if(accessToken)getAccounts();
 </script>
 </body>
 </html>
