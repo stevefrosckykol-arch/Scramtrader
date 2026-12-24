@@ -86,7 +86,8 @@ function changeBot(){const v=document.getElementById('bot').value;document.getEl
 function nameOf(s){const m=MARKETS.find(x=>x[0]==s);return m?m[1]:s;}
 
 function stats(prices){
-const digits=prices.map(p=>parseInt(String(p).slice(-1)));
+const dec=Math.max(...prices.map(p=>(String(p).split('.')[1]||'').length));
+const digits=prices.map(p=>parseInt(Number(p).toFixed(dec).slice(-1)));
 const count=Array(10).fill(0);digits.forEach(d=>count[d]++);
 const pct=count.map(c=>c/digits.length*100);
 let rise=0,fall=0;
