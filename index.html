@@ -225,5 +225,28 @@ const p=new URLSearchParams(window.location.search);
 if(p.get('code'))handleCode(p.get('code'));
 else if(accessToken)getAccounts();
 </script>
-</body>
+<style>
+#menu{position:fixed;top:0;left:0;right:0;z-index:999;background:#0b1220;padding:8px;display:flex;gap:6px;overflow-x:auto}
+#menu button{white-space:nowrap;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:20px;padding:8px 12px}
+#menu button.on{background:#00c853;color:#000;font-weight:bold}
+body{margin-top:54px}
+#pkg{display:none;background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin:10px}
+</style>
+<div id="menu"></div>
+<div id="pkg"></div>
+<script>
+const PKGS=['Dashboard','Bot Builder','Free Bots','Pro Scanner','Strategy Pro','AI Software','Auto Trader','Analysis Tools','Manual Trader','Bulk Trader','Charts','Copy Trader','Risk Calculator','Trade Academy','Tutorials'];
+const menu=document.getElementById('menu'),pkg=document.getElementById('pkg');
+PKGS.forEach((n,i)=>{
+  const b=document.createElement('button');b.textContent=n;if(i==0)b.className='on';
+  b.onclick=()=>{
+    menu.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    if(i==0){pkg.style.display='none';window.scrollTo(0,0);return;}
+    pkg.style.display='block';
+    pkg.innerHTML='<h2>'+n+'</h2><p style="color:#9ca3af">Hii package tutaijenga hapa. Bado haijaunganishwa na bot.</p>';
+    pkg.scrollIntoView();
+  };
+  menu.appendChild(b);
+});
+</script>
 </html>
